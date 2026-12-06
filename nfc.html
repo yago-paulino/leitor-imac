@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Leitor NFC IMAC</title><style>
+body{font-family:Arial,sans-serif;margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#2f6fe0;color:#fff;text-align:center;padding:20px}
+#res{font-size:34px;margin:30px}button{font-size:24px;padding:18px 30px;border:0;border-radius:12px}</style></head><body>
+<h1>Refeições IMAC</h1><div id="res">Toque em Iniciar</div><button id="b">Iniciar leitura</button>
+<script>
+const $=id=>document.getElementById(id);
+function cfg(k,t){let v='';try{v=localStorage.getItem(k)||''}catch(e){}if(!v){v=(prompt(t)||'').trim();try{localStorage.setItem(k,v)}catch(e){}}return v}
+function mostrar(t,c){$('res').textContent=t;document.body.style.background=c}
+let volta;
+$('b').onclick=async()=>{
+ if(!('NDEFReader' in window))return mostrar('Use o Chrome em um tablet Android com NFC','#c53030');
+ const url=cfg('url','Cole o link do app (termina em /exec)'),chave=cfg('chave','Chave de acesso');
+ try{const n=new NDEFReader();await n.scan();$('b').hidden=true;mostrar('Aproxime o cartão','#2f6fe0');
+  n.onreadingerror=()=>mostrar('Não consegui ler. Tente de novo.','#c53030');
+  n.onreading=async e=>{clearTimeout(volta);mostrar('Registrando...','#b7791f');
+   try{const r=await(await fetch(url,{method:'POST',body:JSON.stringify({chave,uid:e.serialNumber})})).json();
+    if(r.erro){if(/Chave/.test(r.erro))try{localStorage.clear()}catch(x){}mostrar(r.erro,'#c53030')}
+    else mostrar(r.nome+' | '+r.refeicao+' | '+r.hora+(r.repetido?' (já lido)':''),r.cadastrado?'#1f9d55':'#b7791f')}
+   catch(x){mostrar('SEM CONEXÃO: não registrado','#c53030')}
+   volta=setTimeout(()=>mostrar('Aproxime o cartão','#2f6fe0'),4000)};
+ }catch(x){mostrar('NFC não liberado: '+x.message,'#c53030')}
+};
+</script></body></html>
